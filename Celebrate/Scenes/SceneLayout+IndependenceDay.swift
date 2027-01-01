@@ -25,9 +25,16 @@ extension SceneLayout {
         // A far shore with a monument.
         scene.add(.box, at: [0, 0.4, -40], size: [120, 0.8, 8], color: [0.05, 0.11, 0.06])
         scene.add(.box, at: [0, 7, -40], size: [2, 14, 2], color: white)
-        scene.add(.cone, at: [0, 14, -40], size: [2.6, 3, 2.6], color: white)
+        scene.add(.pyramid, at: [0, 14, -40], size: [2, 2.6, 2], color: white)
         scene.lights.append(PointLight(at: [0, 5, -35], color: [0.9, 0.85, 0.7], reach: 7))
-        for index in -10...10 where index != 0 {
+        scene.capitol(at: [-23, 0.8, -40])
+        scene.whiteHouse(at: [23, 0.8, -40])
+        for x in [-23, 23] as [Float] {
+            scene.lights.append(PointLight(at: [x, 4, -33], color: [0.8, 0.75, 0.65], reach: 7))
+        }
+        scene.hasParade = true
+        // Trees behind the middle, and beyond the buildings.
+        for index in -10...10 where index != 0 && !(3...6).contains(abs(index)) {
             scene.leafyTree(at: [Float(index) * 5.5, 0.5, -41], height: scene.random.float(3...5),
                             colors: [[0.04, 0.14, 0.07]])
         }

@@ -6,12 +6,14 @@ import Metal
 final class FramePool {
     private var pool: CVPixelBufferPool?
     private var cache: CVMetalTextureCache?
+    private let size: VideoSize
 
-    init(device: MTLDevice) throws {
+    init(device: MTLDevice, size: VideoSize = .landscape) throws {
+        self.size = size
         let attributes: [CFString: Any] = [
             kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey: VideoWriter.width,
-            kCVPixelBufferHeightKey: VideoWriter.height,
+            kCVPixelBufferWidthKey: size.width,
+            kCVPixelBufferHeightKey: size.height,
             kCVPixelBufferMetalCompatibilityKey: true,
             kCVPixelBufferIOSurfacePropertiesKey: [:] as [CFString: Any],
         ]
@@ -29,7 +31,7 @@ final class FramePool {
         var wrapper: CVMetalTexture?
         CVMetalTextureCacheCreateTextureFromImage(
             nil, cache, buffer, nil, Renderer.outputFormat,
-            VideoWriter.width, VideoWriter.height, 0, &wrapper
+            size.width, size.height, 0, &wrapper
         )
         guard let wrapper, let texture = CVMetalTextureGetTexture(wrapper) else { return nil }
         return (buffer, wrapper, texture)

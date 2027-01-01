@@ -3,7 +3,7 @@ import simd
 extension SceneLayout {
     /// Balloons, the rocket, the saucer, and the cows as they are at this moment.
     func moving(
-        seed: UInt64, time: Float, timing: EventTiming = .normal
+        seed: UInt64, time: Float, timing: EventTiming = .normal, aspect: Float = 16 / 9
     ) -> MovingContent {
         var content = MovingContent()
         var solids = SceneLayout(atmosphere: .none, seed: 0)
@@ -45,13 +45,106 @@ extension SceneLayout {
                 }
             }
         }
-        solids.addHaunts(ghosts: ghosts, eyes: eyes, time: time)
+        for (index, home) in cattle.enumerated() {
+            solids.add(cow: .grazing(around: home, index: index, seed: seed, time: time))
+        }
+        for (index, home) in horses.enumerated() {
+            // Numbered apart from the cows, so that their wanderings differ.
+            solids.add(horse: .grazing(
+                around: home, index: index + cattle.count, seed: seed, time: time
+            ), coat: index)
+        }
+        for (index, animal) in animals.enumerated() {
+            solids.add(animal, index: index + cattle.count + horses.count, seed: seed,
+                       time: time, drifts: drifts)
+        }
+        if hasTraffic {
+            solids.addSignals(time: time)
+            let traffic = Vehicle.traffic(seed: seed, time: time, timing: timing)
+            for vehicle in Vehicle.parked + traffic {
+                solids.add(vehicle, time: time)
+                if vehicle.isPolice {
+                    let isRed = Int(time * 5) % 2 == 0
+                    content.lights.append(PointLight(
+                        at: vehicle.position + [0, 2.6, 0],
+                        color: isRed ? [1.6, 0.05, 0.02] : [0.05, 0.25, 1.8], reach: 5
+                    ))
+                }
+            }
+        }
+        for (index, picnicker) in picnickers.enumerated() {
+            solids.add(picnicker, index: index, time: time)
+        }
+        if hasPlayingChildren { solids.addChildren(time: time) }
+        if hasParade {
+            solids.addMarchers(time: time)
+            content.addParadeSparks(time: time)
+        }
+        if let windmillHub { solids.addWheel(at: windmillHub, time: time) }
+        if let sparkler {
+            content.addSparks(
+                at: sparkler, time: time, colors: [[4, 2.8, 1], [4, 4, 3.4]], size: 1.8,
+                seed: 5
+            )
+            content.lights.append(PointLight(
+                at: sparkler + [0, 0, 1], color: [1.4, 1, 0.45], reach: 4
+            ))
+        }
+        if atmosphere.showsMoonAndStars, let star = ShootingStar.current(
+            seed: seed, time: time, timing: timing, aspect: aspect
+        ) {
+            content.add(star)
+        }
+        for (index, bird) in birds.enumerated() {
+            guard let pose = bird.pose(index: index, seed: seed, time: time) else { continue }
+            solids.add(bird, pose: pose, index: index, time: time)
+        }
+        for (index, dancer) in dancers.enumerated() {
+            solids.add(dancer, index: index, time: time)
+        }
+        if let dragon { solids.addDragon(around: dragon, time: time) }
+        if let bigWheel { solids.addBigWheel(at: bigWheel, time: time) }
+        if let maypole { solids.addRibbons(from: maypole, to: dancers, time: time) }
+        content.addPowder(around: powderSpots, time: time)
+        content.addSmoke(from: incense, time: time)
+        content.addFloatingLanterns(floatingLanterns, time: time, into: &solids)
+        if let cryptid, let walk = cryptid.walk(seed: seed, time: time, timing: timing) {
+            solids.add(cryptid, walking: walk)
+            // A little moonlight falls on it, so that it can be made out among the trees.
+            content.lights.append(PointLight(
+                at: walk.position + [0, 7, 5], color: [0.6, 0.65, 0.8], reach: 5
+            ))
+        }
+        // A tall, narrow view has no room beside the city for the lighthouse.
+        if let lighthouse, aspect >= 1 {
+            solids.addLighthouse(at: lighthouse)
+            content.addBeam(from: lighthouse + Self.lampOffset, time: time)
+            if let keeper = LighthouseKeeper.state(time: time, timing: timing) {
+                content.add(keeper, at: lighthouse, time: time, into: &solids)
+            }
+        }
+        if let mast { content.addBroadcast(from: mast, time: time) }
+        if dropsEggs {
+            let eggs = EasterEgg.all(
+                seed: seed, time: time, timing: timing, rabbits: animals,
+                firstIndex: cattle.count + horses.count
+            )
+            for egg in eggs { solids.add(egg, time: time) }
+        }
+        for heart in spinningHearts {
+            solids.add(.heart, at: heart.center, size: SIMD3(repeating: heart.width),
+                       color: heart.color, turn: time * 0.45, material: .metal)
+        }
+        if let watcher { solids.addWatcher(at: watcher, time: time) }
+        content.sprites.appendPetals(from: petalSources, time: time)
+        solids.addEyes(eyes, time: time)
+        content.addGhosts(ghosts, time: time)
         content.instances = solids.instances
         return content
     }
 
     /// Copies another layout's solids in, moved as one piece.
-    private mutating func add(_ part: SceneLayout, moved transform: float4x4) {
+    mutating func add(_ part: SceneLayout, moved transform: float4x4) {
         for (kind, solids) in part.instances {
             instances[kind, default: []] += solids.map { solid in
                 var copy = solid
@@ -59,32 +152,6 @@ extension SceneLayout {
                 return copy
             }
         }
-    }
-
-    private mutating func add(cow: SaucerVisit.Cow) {
-        var part = SceneLayout(atmosphere: .none, seed: 0)
-        let hide: SIMD3<Float> = [0.8, 0.78, 0.74]
-        let black: SIMD3<Float> = [0.03, 0.03, 0.03]
-        let swing = cow.stride * 0.3
-        part.add(.box, at: [0, 1.5, 0], size: [2.6, 1.4, 1.2], color: hide)
-        for (x, y, width) in [(-0.6, 1.7, 0.8), (0.55, 1.3, 0.65)] as [(Float, Float, Float)] {
-            part.add(.sphere, at: [x, y, 0], size: [width, width * 0.8, 1.3], color: black)
-        }
-        part.add(.box, at: [1.65, 2.1, 0], size: [0.9, 0.9, 0.8], color: hide)
-        part.add(.box, at: [2.15, 1.9, 0], size: [0.4, 0.45, 0.65], color: [0.85, 0.5, 0.5])
-        for side in [-0.5, 0.5] as [Float] {
-            part.add(.cone, at: [1.55, 2.5, side * 0.6], size: [0.22, 0.45, 0.22],
-                     color: [0.9, 0.85, 0.6])
-            for x in [-0.95, 0.95] as [Float] {
-                // Diagonal legs step together.
-                let step = x * side > 0 ? swing : -swing
-                part.add(.box, at: [x + step, 0.45, side * 0.8], size: [0.35, 0.9, 0.35],
-                         color: black)
-            }
-        }
-        add(part, moved: .placed(
-            at: cow.position, size: SIMD3(repeating: cow.size * 0.5), turn: cow.turn, lean: cow.lean
-        ))
     }
 
     private mutating func add(saucerAt position: SIMD3<Float>, time: Float) {

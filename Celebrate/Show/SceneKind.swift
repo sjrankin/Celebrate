@@ -5,6 +5,8 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case birthday, anniversary, hanami, wedding
     case valentine, easter, independenceDay, launchPad
     case hauntedForest
+    case chineseNewYear, holi, passover, oktoberfest, kwanzaa
+    case ghostFestival, obon, boxingDay, winterSolstice, mayDay, stPatricksDay
 
     var id: Self { self }
 
@@ -31,6 +33,17 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .independenceDay: "Fourth of July"
         case .launchPad: "NASA Launch Pad"
         case .hauntedForest: "Haunted Forest"
+        case .chineseNewYear: "Chinese New Year"
+        case .holi: "Holi"
+        case .passover: "Passover"
+        case .oktoberfest: "Oktoberfest"
+        case .kwanzaa: "Kwanzaa"
+        case .ghostFestival: "Ghost Festival"
+        case .obon: "Obon"
+        case .boxingDay: "Boxing Day"
+        case .winterSolstice: "Winter Solstice"
+        case .mayDay: "May Day / Labor Day"
+        case .stPatricksDay: "St. Patrick's Day"
         }
     }
 
@@ -57,6 +70,17 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .independenceDay: "flag"
         case .launchPad: "airplane.departure"
         case .hauntedForest: "eye"
+        case .chineseNewYear: "fireworks"
+        case .holi: "paintpalette"
+        case .passover: "cup.and.saucer"
+        case .oktoberfest: "mug"
+        case .kwanzaa: "flame"
+        case .ghostFestival: "wind"
+        case .obon: "figure.dance"
+        case .boxingDay: "gift"
+        case .winterSolstice: "snowflake.circle"
+        case .mayDay: "figure.2.arms.open"
+        case .stPatricksDay: "suit.club"
         }
     }
 }

@@ -5,7 +5,7 @@ extension SceneLayout {
     static func winter() -> SceneLayout {
         var scene = SceneLayout(atmosphere: Atmosphere(
             skyTop: [0.008, 0.02, 0.06], skyHorizon: [0.1, 0.16, 0.3],
-            ambient: [0.2, 0.25, 0.4]
+            ambient: [0.2, 0.25, 0.4], showsMoonAndStars: false
         ), seed: 2)
         scene.ground([0.5, 0.56, 0.7])
         for _ in 0..<70 {
@@ -14,9 +14,13 @@ extension SceneLayout {
             // Leave clear views of the big tree and the cabin.
             let hidesTree = abs(x) < 13 && z > -14
             let hidesCabin = abs(x + 19) < 8 && z > -12
-            if hidesTree || hidesCabin { continue }
+            // The Yeti's path, and gaps in front of it to see it through.
+            let blocksPath = z > -31 && z < -10 && abs(Int(x / 7)) % 2 == 0
+            if hidesTree || hidesCabin || blocksPath { continue }
             scene.pine(at: [x, 0, z], height: scene.random.float(4...10), snow: true)
         }
+
+        scene.cryptid = Cryptid(species: .yeti, depth: -27)
 
         // The decorated tree.
         scene.pine(at: [0, 0, -6], height: 17, snow: false)
@@ -46,17 +50,7 @@ extension SceneLayout {
         scene.house(at: [-18, 0, -8], size: [8, 4.5, 6], walls: [0.28, 0.14, 0.09],
                     roof: [0.75, 0.8, 0.9], window: [1.0, 0.65, 0.25])
 
-        let snow: SIMD3<Float> = [0.85, 0.88, 0.95]
-        scene.add(.sphere, at: [13, 1.4, 2], size: [3, 2.8, 3], color: snow)
-        scene.add(.sphere, at: [13, 3.6, 2], size: [2.1, 2.1, 2.1], color: snow)
-        scene.add(.sphere, at: [13, 5.2, 2], size: [1.4, 1.4, 1.4], color: snow)
-        scene.add(.cylinder, at: [13, 5.75, 2], size: [1, 1, 1], color: [0.03, 0.03, 0.04])
-        scene.add(.cone, at: [13, 5.2, 2.65], size: [0.3, 0.9, 0.3], color: [1, 0.4, 0.05],
-                  turn: -.pi / 2, lean: -.pi / 2)
-        for x in [-0.25, 0.25] as [Float] {
-            scene.add(.sphere, at: [13 + x, 5.45, 2.65], size: [0.18, 0.18, 0.18],
-                      color: [0.02, 0.02, 0.02])
-        }
+        scene.snowman(at: [13, 0, 2], size: 1, hasStickArms: true)
         scene.lights.append(PointLight(at: [13, 6, 7], color: [0.3, 0.4, 0.7], reach: 5))
         return scene
     }

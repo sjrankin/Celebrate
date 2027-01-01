@@ -19,27 +19,37 @@ struct MovieTests {
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
         let size = try await track.load(.naturalSize)
         #expect(abs(duration.seconds - 1.5) < 0.1)
-        #expect(size == CGSize(width: VideoWriter.width, height: VideoWriter.height))
+        #expect(size == CGSize(width: VideoSize.landscape.width, height: VideoSize.landscape.height))
         #expect(try await asset.loadTracks(withMediaType: .audio).count == 1)
     }
 
-    @Test func liveRecordingKeepsGoingWhenTheShowStartsOver() async throws {
-        let renderer = try Renderer()
+    @Test func recordingCarriesOnWhenTheShowStartsOver() async throws {
         let session = ShowSession(seed: 2)
         for _ in 0..<40 { session.advance() }
-        let recorder = try MovieRecorder(
-            device: renderer.device, firstStep: session.simulation.step
-        )
-        for frame in 0..<60 {
-            if frame == 30 { session.startOver(seed: 3) }
-            session.advance()
-            recorder.capture(session.simulation, cues: session.takeCues(), with: renderer)
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        let url = try await recorder.finish(on: renderer.queue)
+        session.startRecording()
+        for _ in 0..<30 { session.advance() }
+        session.startOver(seed: 3)
+        for _ in 0..<30 { session.advance() }
+        let takes = session.stopRecording()
+        #expect(takes.map(\.start) == [40, 0])
+        #expect(takes.map(\.length) == [30, 30])
+
+        let url = try await takes.renderMovie(with: Renderer(), size: .portrait) { _ in }
         defer { try? FileManager.default.removeItem(at: url) }
-        let duration = try await AVURLAsset(url: url).load(.duration)
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration)
         #expect(abs(duration.seconds - 1) < 0.1)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        let size = try await track.load(.naturalSize)
+        #expect(size == CGSize(width: 1080, height: 1920))
+    }
+
+    @Test func videoFollowsHowTheScreenIsHeld() {
+        let session = ShowSession(seed: 2)
+        session.setViewAspect(0.46)
+        #expect(VideoSize(viewAspect: session.screenAspect) == .portrait)
+        session.setViewAspect(2.1)
+        #expect(VideoSize(viewAspect: session.screenAspect) == .landscape)
     }
 
     /// Stills of the rocket lifting off and the saucer at work, minutes into a show.

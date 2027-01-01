@@ -2,9 +2,6 @@ import AVFoundation
 
 /// Writes frames and sound into an H.264 movie file.
 actor VideoWriter {
-    static let width = 1920
-    static let height = 1080
-
     let url: URL
     private let writer: AVAssetWriter
     private let input: AVAssetWriterInput
@@ -16,14 +13,14 @@ actor VideoWriter {
     private var pictures: [VideoFrame] = []
     private var sounds: [CMSampleBuffer] = []
 
-    init(url: URL) throws {
+    init(url: URL, size: VideoSize) throws {
         self.url = url
         try? FileManager.default.removeItem(at: url)
         writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: Self.width,
-            AVVideoHeightKey: Self.height,
+            AVVideoWidthKey: size.width,
+            AVVideoHeightKey: size.height,
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 16_000_000],
         ])
         input.expectsMediaDataInRealTime = false

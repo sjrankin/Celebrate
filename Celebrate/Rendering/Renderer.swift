@@ -14,6 +14,7 @@ final class Renderer {
     private let meshPipeline: MTLRenderPipelineState
     private let spritePipeline: MTLRenderPipelineState
     private let beamPipeline: MTLRenderPipelineState
+    private let spectrePipeline: MTLRenderPipelineState
     private let reflectionPipeline: MTLRenderPipelineState
     private let wordReflectionPipeline: MTLRenderPipelineState
     private let brightPipeline: MTLRenderPipelineState
@@ -78,6 +79,9 @@ final class Renderer {
         )
         beamPipeline = try pipeline("meshVertex", "beamFragment", format: hdr,
                                     samples: samples, depth: true, blend: (.one, .one))
+        spectrePipeline = try pipeline("meshVertex", "spectreFragment", format: hdr,
+                                       samples: samples, depth: true,
+                                       blend: (.one, .oneMinusSourceAlpha))
         brightPipeline = try pipeline("screenVertex", "brightFragment", format: hdr)
         downPipeline = try pipeline("screenVertex", "blurFragment", format: hdr)
         upPipeline = try pipeline("screenVertex", "blurFragment", format: hdr, blend: (.one, .one))
@@ -138,13 +142,12 @@ final class Renderer {
         let pose = simulation.camera
         // A slow sway keeps the view alive when nobody is steering.
         let yaw = pose.yaw + sin(simulation.time * 0.09) * 0.07
-        let target = SIMD3<Float>(0, 18, -4)
-        let eye = target + SIMD3(
-            sin(yaw) * cos(pose.pitch), sin(pose.pitch), cos(yaw) * cos(pose.pitch)
-        ) * pose.distance - [0, 9 * max(0, 1 - pose.pitch * 3), 0]
+        let target = CameraPose.target
+        let eye = pose.position(yaw: yaw)
 
-        // Keep the message in view on tall screens.
-        let tangent = max(Float(0.44), 0.43 / aspect)
+        // A video of a tall window shows as much sky as the window did.
+        let tangent = max(CameraPose.tangent(aspect: aspect),
+                          CameraPose.tangent(aspect: simulation.viewAspect))
         let view = float4x4.lookAt(eye: eye, target: target)
         let projection = float4x4.perspective(
             tangent: tangent, aspect: aspect, near: 1, far: 600
@@ -162,7 +165,7 @@ final class Renderer {
             cameraPosition: SIMD4(eye, 1),
             cameraRight: [view.columns.0.x, view.columns.1.x, view.columns.2.x, 0],
             cameraUp: [view.columns.0.y, view.columns.1.y, view.columns.2.y, 0],
-            skyTop: SIMD4(atmosphere.skyTop * 0.4, 1),
+            skyTop: SIMD4(atmosphere.skyTop * 0.4, atmosphere.showsMoonAndStars ? 1 : 0),
             skyHorizon: SIMD4(atmosphere.skyHorizon * 0.3, 1),
             moonDirection: SIMD4(normalize(atmosphere.moonDirection), 0),
             moonColor: SIMD4(atmosphere.moonColor, 1),
@@ -177,9 +180,11 @@ final class Renderer {
         guard let targets = targets(width: output.width, height: output.height) else { return }
         let layout = prepareLayout(simulation.scene)
 
-        let moving = layout.moving(
-            seed: simulation.seed, time: simulation.time, timing: simulation.timing
+        var moving = layout.moving(
+            seed: simulation.seed, time: simulation.time, timing: simulation.timing,
+            aspect: simulation.viewAspect
         )
+        moving.add(simulation.pinwheels)
         var lights = simulation.flashes.suffix(8).map {
             PointLight(at: $0.position, color: $0.color * ($0.intensity * 1.6), reach: 26)
         }
@@ -189,6 +194,11 @@ final class Renderer {
             simulation, layout,
             aspect: Float(output.width) / Float(output.height), lightCount: lights.count
         )
+        if let spot = moving.spot {
+            uniforms.spotPosition = SIMD4(spot.position, 1)
+            uniforms.spotDirection = SIMD4(spot.direction, 0)
+            uniforms.spotColor = SIMD4(spot.color, 1)
+        }
         uniforms.options.z = Float(output.width)
         uniforms.options.w = Float(output.height)
         let uniformSize = MemoryLayout<Uniforms>.stride
@@ -256,6 +266,32 @@ final class Renderer {
             encoder.setVertexBuffer(buffer, offset: 0, index: 1)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: mesh.count,
                                    instanceCount: moving.beams.count)
+        }
+
+        if !moving.glows.isEmpty {
+            encoder.setRenderPipelineState(beamPipeline)
+            encoder.setDepthStencilState(testDepth)
+            encoder.setFragmentBytes(&uniforms, length: uniformSize, index: 0)
+            for (kind, instances) in moving.glows {
+                guard let mesh = meshes[kind], let buffer = makeBuffer(instances) else { continue }
+                encoder.setVertexBuffer(mesh.buffer, offset: 0, index: 0)
+                encoder.setVertexBuffer(buffer, offset: 0, index: 1)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: mesh.count,
+                                       instanceCount: instances.count)
+            }
+        }
+
+        if !moving.spectres.isEmpty {
+            encoder.setRenderPipelineState(spectrePipeline)
+            encoder.setDepthStencilState(testDepth)
+            encoder.setFragmentBytes(&uniforms, length: uniformSize, index: 0)
+            for (kind, instances) in moving.spectres {
+                guard let mesh = meshes[kind], let buffer = makeBuffer(instances) else { continue }
+                encoder.setVertexBuffer(mesh.buffer, offset: 0, index: 0)
+                encoder.setVertexBuffer(buffer, offset: 0, index: 1)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: mesh.count,
+                                       instanceCount: instances.count)
+            }
         }
 
         if let buffer = spriteBuffer {

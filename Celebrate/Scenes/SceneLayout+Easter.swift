@@ -27,9 +27,12 @@ extension SceneLayout {
         }
         for (index, spot) in ([[-9, 9], [5, 10], [-16, -1], [17, 0], [29, 6]]
                               as [SIMD2<Float>]).enumerated() {
-            scene.rabbit(at: [spot.x, 0, spot.y],
-                         color: index.isMultiple(of: 2) ? [0.85, 0.83, 0.8] : [0.5, 0.36, 0.25])
+            scene.animals.append(Animal(
+                species: .rabbit, home: [spot.x, 0, spot.y], size: 1.6,
+                coat: index.isMultiple(of: 2) ? [0.85, 0.83, 0.8] : [0.5, 0.36, 0.25]
+            ))
         }
+        scene.dropsEggs = true
         for _ in 0..<220 {
             let x = scene.random.float(-45...45)
             let z = scene.random.float(-24...16)
@@ -47,17 +50,5 @@ extension SceneLayout {
         }
         scene.lights.append(PointLight(at: [0, 7, 2], color: [0.9, 0.7, 0.6], reach: 7))
         return scene
-    }
-
-    private mutating func rabbit(at base: SIMD3<Float>, color: SIMD3<Float>) {
-        add(.sphere, at: base + [0, 0.9, 0], size: [1.7, 1.8, 1.8], color: color)
-        add(.sphere, at: base + [0, 2.2, 0.4], size: [1.2, 1.1, 1.1], color: color)
-        for side in [-1, 1] as [Float] {
-            add(.sphere, at: base + [side * 0.32, 3.25, 0.3], size: [0.34, 1.4, 0.25],
-                color: color, lean: -side * 0.18)
-            add(.sphere, at: base + [side * 0.25, 2.35, 0.93], size: [0.15, 0.15, 0.1],
-                color: [0.02, 0.02, 0.02])
-        }
-        add(.sphere, at: base + [0, 0.7, -0.95], size: [0.6, 0.6, 0.6], color: [0.95, 0.95, 0.95])
     }
 }

@@ -4,4 +4,5 @@ enum Material: Float {
     case water = 1
     case glow = 2
     case twinkle = 3
+    case metal = 4
 }

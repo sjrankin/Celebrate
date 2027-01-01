@@ -19,6 +19,10 @@ final class ShowSession {
     @ObservationIgnored private var nextEvent = 0
     @ObservationIgnored private var leftover: Float = 0
     @ObservationIgnored private(set) var cameraGoal = CameraPose()
+    @ObservationIgnored private var viewAspect: Float?
+    /// Where the stretch now being recorded began, while recording.
+    @ObservationIgnored private var takeStart: Int?
+    @ObservationIgnored private var takes: [Take] = []
 
     init(seed: UInt64 = .random(in: .min ... .max)) {
         let show = Show(seed: seed)
@@ -31,6 +35,31 @@ final class ShowSession {
         var result = show
         if !isReplaying { result.duration = simulation.step }
         return result
+    }
+
+    /// Width over height of the screen here, whatever a replayed show was made on.
+    var screenAspect: Float { viewAspect ?? simulation.viewAspect }
+
+    /// Begins noting what goes on, to be made into a video afterward. Nothing is drawn
+    /// or encoded meanwhile, so recording costs the screen nothing.
+    func startRecording() {
+        takes = []
+        takeStart = simulation.step
+    }
+
+    /// Ends the recording and hands over what is to go into the video.
+    func stopRecording() -> [Take] {
+        closeTake()
+        takeStart = nil
+        defer { takes = [] }
+        return takes
+    }
+
+    private func closeTake() {
+        guard let takeStart, simulation.step > takeStart else { return }
+        var recorded = show
+        recorded.duration = simulation.step
+        takes.append(Take(show: recorded, start: takeStart))
     }
 
     /// Hands over the sounds asked for since the last call.
@@ -48,12 +77,26 @@ final class ShowSession {
         refresh()
     }
 
+    /// Tells the show what shape of view it is being watched in.
+    func setViewAspect(_ aspect: Float) {
+        guard aspect.isFinite, aspect > 0 else { return }
+        viewAspect = aspect
+        recordViewShape()
+    }
+
+    private func recordViewShape() {
+        // Small changes, as while a window is being resized, are not worth remembering.
+        guard let viewAspect, abs(viewAspect - simulation.viewAspect) > 0.05 else { return }
+        perform(.viewShape(aspect: viewAspect))
+    }
+
     /// Starts an empty show with the current scene.
     func startOver(seed: UInt64 = .random(in: .min ... .max)) {
         let wasQuick = hasQuickEvents
         begin(Show(seed: seed, scene: scene, automatic: isAutomatic), replaying: false)
         // The debugging switch stays on from one show to the next.
         if wasQuick { perform(.quickEvents(true)) }
+        recordViewShape()
     }
 
     /// Plays a saved show from the beginning.
@@ -66,6 +109,7 @@ final class ShowSession {
         guard isReplaying else { return }
         show.events.removeLast(show.events.count - nextEvent)
         isReplaying = false
+        recordViewShape()
     }
 
     /// Runs as many whole time steps as fit in the elapsed real time.
@@ -99,6 +143,9 @@ final class ShowSession {
     }
 
     private func begin(_ newShow: Show, replaying: Bool) {
+        // A recording carries on into the new show.
+        closeTake()
+        if takeStart != nil { takeStart = 0 }
         show = newShow
         simulation = Simulation(show: newShow)
         nextEvent = 0

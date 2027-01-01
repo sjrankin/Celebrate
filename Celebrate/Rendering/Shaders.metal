@@ -23,6 +23,10 @@ struct Uniforms {
     float4 options;
     // Water line, the screen height that lands on it, and the squash.
     float4 mirror;
+    // A shaft of light, if its color is not black.
+    float4 spotPosition;
+    float4 spotDirection;
+    float4 spotColor;
 };
 
 struct ScreenOut { float4 position [[position]]; float2 uv; };
@@ -72,7 +76,8 @@ static float3 skyColor(float3 direction, constant Uniforms &u) {
     float height = saturate(direction.y);
     float3 color = mix(u.skyHorizon.rgb, u.skyTop.rgb, pow(height, 0.45));
     float moon = dot(direction, u.moonDirection.xyz);
-    color += u.moonColor.rgb * (smoothstep(0.99945, 0.99965, moon) * 1.3
+    // skyTop.a is 0 on nights with no moon or stars.
+    color += u.skyTop.a * u.moonColor.rgb * (smoothstep(0.99945, 0.99965, moon) * 1.3
                                 + pow(saturate(moon), 500.0) * 0.18);
     return color;
 }
@@ -86,7 +91,7 @@ fragment float4 skyFragment(ScreenOut in [[stage_in]], constant Uniforms &u [[bu
     // Stars, fixed to directions in the sky.
     float3 cell = floor(direction * 320.0);
     float seed = hash(cell);
-    if (seed > 0.9975 && direction.y > 0.03) {
+    if (u.skyTop.a > 0.0 && seed > 0.9975 && direction.y > 0.03) {
         float twinkle = 0.6 + 0.4 * sin(u.options.x * 2.0 + seed * 4000.0);
         float3 offset = fract(direction * 320.0) - 0.5;
         color += twinkle * saturate(1.0 - length(offset) * 1.8) * saturate(direction.y * 5.0);
@@ -101,6 +106,8 @@ struct MeshOut {
     float3 color;
     float material;
     float seed;
+    // Height within the shape before it was placed.
+    float rise;
 };
 
 vertex MeshOut meshVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
@@ -121,6 +128,7 @@ vertex MeshOut meshVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
     out.color = instance.color.rgb;
     out.material = instance.options.x;
     out.seed = hash(instance.model[3].xyz);
+    out.rise = vertices[vid].position.y;
     return out;
 }
 
@@ -150,6 +158,28 @@ fragment float4 meshFragment(MeshOut in [[stage_in]],
         normal = normalize(float3(-slope.x * calm, 1, -slope.y * calm));
     }
 
+    // Polished metal: little color of its own, mostly what it mirrors.
+    if (material == 4) {
+        float3 reflected = reflect(-view, normal);
+        float rim = pow(1.0 - saturate(dot(view, normal)), 3.0);
+        // A bright band above and a dim floor below give the curves their gleam.
+        float band = smoothstep(0.0, 0.25, reflected.y) * (1.0 - smoothstep(0.35, 0.9, reflected.y));
+        float3 color = in.color * (0.12 + 0.75 * band + 0.25 * saturate(reflected.y))
+            + skyColor(reflected, u) * (0.6 + rim);
+        for (int i = 0; i < int(u.options.y); i++) {
+            float3 toLight = lights[i].position.xyz - in.world;
+            float distance = length(toLight);
+            float3 direction = toLight / max(distance, 0.001);
+            float ratio = distance / lights[i].position.w;
+            float falloff = 1.0 / (1.0 + ratio * ratio);
+            float facing = saturate(dot(reflected, direction));
+            color += lights[i].color.rgb * falloff
+                * (in.color * (pow(facing, 6.0) * 1.6 + 0.35 * saturate(dot(normal, direction)))
+                   + pow(facing, 90.0) * 4.0 + rim * 0.8);
+        }
+        return float4(color, 1);
+    }
+
     float moon = saturate(dot(normal, u.moonDirection.xyz));
     float3 light = u.ambient.rgb * (0.7 + 0.3 * normal.y) + u.moonColor.rgb * moon * 0.3;
     float3 color = in.color * light;
@@ -166,6 +196,14 @@ fragment float4 meshFragment(MeshOut in [[stage_in]],
                 * pow(saturate(dot(reflect(-view, normal), direction)), 180.0) * falloff * 5.0;
         }
     }
+    // What the shaft of light falls on. Even the darkest walls catch a little of it.
+    float3 fromSpot = in.world - u.spotPosition.xyz;
+    float away = length(fromSpot);
+    float3 along = fromSpot / max(away, 0.001);
+    float within = smoothstep(0.975, 0.998, dot(along, u.spotDirection.xyz));
+    float reach = away / 80.0;
+    color += (in.color + 0.025) * u.spotColor.rgb * within * saturate(dot(normal, -along))
+        * 4.5 / (1.0 + reach * reach);
     if (water) {
         float3 reflected = reflect(-view, normal);
         float fresnel = 0.15 + 0.85 * pow(1.0 - saturate(dot(view, normal)), 4.0);
@@ -195,9 +233,28 @@ fragment float4 meshFragment(MeshOut in [[stage_in]],
 
 // A shaft of light: faint, brighter toward its source, with bands sliding upward.
 fragment float4 beamFragment(MeshOut in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+    // Marked as twinkling: a shape already dimmed to the strength wanted.
+    if (int(in.material + 0.5) == 3) { return float4(in.color, 0); }
+    // Marked as glowing: a lighthouse's beam. It thins to nothing at its edges and toward
+    // its far end, like light in haze.
+    if (int(in.material + 0.5) == 2) {
+        float3 toViewer = normalize(u.cameraPosition.xyz - in.world);
+        float middle = pow(abs(dot(normalize(in.normal), toViewer)), 3.0);
+        return float4(in.color * (0.075 * middle * pow(saturate(in.rise), 1.5)), 0);
+    }
     float rising = 0.75 + 0.25 * sin(in.world.y * 2.2 - u.options.x * 9.0);
     float strength = (0.1 + 0.012 * in.world.y) * rising;
     return float4(in.color * strength, 0);
+}
+
+// A ghost: faint where seen face on, a little firmer around its edges. The dark hollows
+// of its face are more solid, so that they still read.
+fragment float4 spectreFragment(MeshOut in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+    float3 toViewer = normalize(u.cameraPosition.xyz - in.world);
+    float edge = 1.0 - abs(dot(normalize(in.normal), toViewer));
+    bool hollow = max(in.color.r, max(in.color.g, in.color.b)) < 0.05;
+    float alpha = hollow ? 0.6 : 0.07 + 0.2 * edge;
+    return float4(in.color * alpha, alpha);
 }
 
 struct SpriteOut { float4 position [[position]]; float2 offset; float4 color; };

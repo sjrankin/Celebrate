@@ -24,7 +24,9 @@ extension Simulation {
     }
 
     mutating func launch(style: FireworkStyle, x: Float, z: Float) {
-        let height = random.float(24...40)
+        // Rockets use the sky that is in view, leaving room above for the burst.
+        let ceiling = min(90, max(40, camera.topOfView(aspect: viewAspect) - 11))
+        let height = random.float((ceiling * 0.58)...ceiling)
         let fuse = random.float(1.2...1.6)
         addLaunchSound(x: x, volume: 0.6)
         rockets.append(Rocket(

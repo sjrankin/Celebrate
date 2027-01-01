@@ -20,6 +20,11 @@ extension SceneLayout {
         }
         scene.lights.append(PointLight(at: [0, 8, -11], color: [1.0, 0.2, 0.35], reach: 7))
 
+        // A smaller metal heart turning inside it.
+        scene.spinningHearts = [
+            SpinningHeart(center: [0, 7.3, -14], width: 7, color: [0.85, 0.02, 0.1]),
+        ]
+
         // Rose bushes.
         for _ in 0..<60 {
             let x = scene.random.float(-45...45)

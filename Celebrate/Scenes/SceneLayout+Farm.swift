@@ -18,13 +18,7 @@ extension SceneLayout {
         scene.house(at: [19, 0, -10], size: [7, 4.5, 6], walls: [0.62, 0.6, 0.52],
                     roof: [0.16, 0.08, 0.07], window: [1.0, 0.72, 0.35])
 
-        // Windmill.
-        scene.add(.cone, at: [32, 0, -20], size: [6, 20, 6], color: [0.22, 0.17, 0.12])
-        for blade in 0..<8 {
-            let angle = Float(blade) / 8 * 2 * .pi
-            scene.add(.box, at: [32 - sin(angle) * 2.6, 15 + cos(angle) * 2.6, -18.4],
-                      size: [0.9, 4.2, 0.12], color: [0.6, 0.62, 0.66], lean: angle)
-        }
+        scene.windmill(at: [32, 0, -20])
 
         // Crop rows.
         for row in 0..<9 {
@@ -42,10 +36,29 @@ extension SceneLayout {
         for y in [0.8, 1.45] as [Float] {
             scene.add(.box, at: [-22, y, 8], size: [36, 0.2, 0.16], color: [0.4, 0.28, 0.16])
         }
-        for spot in [[-8, 0], [-5.5, -1], [-6.7, -0.4], [6, -7]] as [SIMD2<Float>] {
+        for spot in [[-8, 0], [-5.5, -1], [-6.7, -0.4], [6, -7], [31, -5]] as [SIMD2<Float>] {
             scene.add(.cylinder, at: [spot.x, 1.1, spot.y], size: [2.2, 2.6, 2.2],
                       color: [0.72, 0.55, 0.18], lean: .pi / 2)
         }
+        // Livestock in the near pasture, and ducks on their pond.
+        scene.cattle = [[-31, 0, -1], [-23, 0, 3], [-36, 0, 3]]
+        scene.horses = [[-35, 0, 17], [-27, 0, 20]]
+        for spot in [[-19, 14], [-14, 19], [-21, 22], [-12, 12], [-17, 5]] as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .sheep, home: [spot.x, 0, spot.y]))
+        }
+        scene.add(.sphere, at: [-1, -0.1, 16], size: [13, 0.34, 10], color: [0.04, 0.13, 0.3])
+        // Only the ducks care for the water.
+        scene.obstacles.append(.box([-1, 16], half: [6.5, 5]))
+        for spot in [[-4, 15], [-1, 18], [1, 14], [3, 17], [-2, 13]] as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .duck, home: [spot.x, 0, spot.y]))
+        }
+        scene.animals.append(Animal(species: .dog, home: [-7, 0, 5]))
+        scene.animals.append(Animal(species: .dog, home: [12, 0, -1], coat: [0.75, 0.6, 0.35]))
+        scene.animals.append(Animal(species: .dog, home: [-6, 0, 22], coat: [0.25, 0.16, 0.1]))
+        scene.animals.append(Animal(species: .cat, home: [-15, 0, -3], size: 0.35))
+        scene.animals.append(Animal(
+            species: .cat, home: [26, 0, -5], size: 0.35, coat: [0.5, 0.5, 0.55]
+        ))
         scene.lantern(at: [-2, 3, 2], color: [1.0, 0.62, 0.22])
         scene.add(.cylinder, at: [-2, 0, 2], size: [0.3, 2.2, 0.3], color: [0.15, 0.1, 0.06])
         return scene

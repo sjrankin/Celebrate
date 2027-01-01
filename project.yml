@@ -31,6 +31,7 @@ targets:
       path: Celebrate/Info.plist
       properties:
         CFBundleDisplayName: Celebrate
+        NSPhotoLibraryAddUsageDescription: Celebrate adds the videos you record to Photos.
         LSApplicationCategoryType: public.app-category.entertainment
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:

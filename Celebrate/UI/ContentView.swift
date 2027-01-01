@@ -42,6 +42,18 @@ struct ContentView: View {
                     model.errorMessage = error.localizedDescription
                 }
             }
+            .alert("Video saved to Photos", isPresented: $model.isShowingSavedNotice) {
+                Button("OK") {}
+            }
+            .alert("Not saved to Photos", isPresented: Binding(
+                get: { model.photoLibraryProblem != nil },
+                set: { if !$0 { model.photoLibraryProblem = nil } }
+            )) {
+                Button("Save to Files") { model.isMovingMovie = true }
+                Button("Discard", role: .destructive) {}
+            } message: {
+                Text(model.photoLibraryProblem ?? "")
+            }
             .alert("Something went wrong", isPresented: Binding(
                 get: { model.errorMessage != nil },
                 set: { if !$0 { model.errorMessage = nil } }

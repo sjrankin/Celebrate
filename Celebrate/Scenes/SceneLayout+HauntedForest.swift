@@ -23,8 +23,9 @@ extension SceneLayout {
                   lean: 0.05)
         scene.add(.cone, at: [-8.1, 3.9, -17], size: [10, 3.4, 8], color: [0.035, 0.03, 0.04],
                   lean: -0.09)
-        scene.add(.box, at: [-9.5, 2.2, -14.4], size: [1.3, 1.2, 0.1], color: [0.5, 0.9, 0.25],
-                  material: .twinkle)
+        scene.add(.box, at: [-9.5, 2.2, -14.4], size: [1.3, 1.2, 0.1], color: [0.07, 0.13, 0.04],
+                  material: .glow)
+        scene.watcher = [-9.5, 2.25, -14.3]
         scene.add(.box, at: [-6.6, 1.3, -14.4], size: [1.4, 2.6, 0.1], color: [0.01, 0.01, 0.01])
         scene.lights.append(PointLight(at: [-9, 2.5, -12], color: [0.3, 0.6, 0.15], reach: 5))
 
@@ -36,10 +37,11 @@ extension SceneLayout {
         }
 
         scene.ghosts = [[-14, 3.2, -4], [9, 4, -11], [18, 2.8, 2], [-4, 5, -26]]
-        scene.eyes = [
-            [-24, 2.2, -2], [-17, 6, -14], [22, 3, -9], [27, 1.2, 4], [-30, 4, 6],
-            [13, 7.5, -24], [-21, 1, 10], [31, 5.5, -16],
-        ]
+        scene.placeEyes(count: 8)
+        // In front of the fog, where black cats can be made out.
+        for spot in [[-17, 17], [-4, 19], [12, 18]] as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .cat, home: [spot.x, 0, spot.y], size: 1.3))
+        }
         return scene
     }
 
@@ -51,7 +53,9 @@ extension SceneLayout {
         func limb(from start: SIMD3<Float>, length: Float, width: Float, lean: Float)
             -> SIMD3<Float> {
             add(.cylinder, at: start, size: [width, length, width], color: bark, lean: lean)
-            return start + SIMD3<Float>(-sin(lean), cos(lean), 0) * length
+            let end = start + SIMD3<Float>(-sin(lean), cos(lean), 0) * length
+            limbs.append(Limb(start: start, end: end, width: width))
+            return end
         }
 
         var lean = random.float(-0.2...0.2)

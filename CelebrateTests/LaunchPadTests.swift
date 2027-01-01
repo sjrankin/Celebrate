@@ -69,6 +69,21 @@ struct LaunchPadTests {
         #expect(cues.count { $0.kind == .saucer } == 13)
     }
 
+    @Test func legsMoveOnlyWhileWalking() {
+        var strides = 0
+        for tenth in 0..<1_200 {
+            let time = Float(tenth) / 10
+            func cow(_ at: Float) -> SaucerVisit.Cow {
+                .grazing(around: [0, 0, 0], index: 2, seed: 9, time: at)
+            }
+            if cow(time).stride != 0 {
+                strides += 1
+                #expect(cow(time).position != cow(time + 0.05).position)
+            }
+        }
+        #expect(strides > 50)
+    }
+
     @Test func eachCowTakenMoosOnceOrTwice() {
         var simulation = Simulation(seed: 9, scene: .launchPad, automatic: false)
         var moos = 0

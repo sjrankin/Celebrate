@@ -13,8 +13,12 @@ extension SceneLayout {
             let x = scene.random.float(-55...55)
             let z = scene.random.float(-35...22)
             let width = scene.random.float(6...18)
-            scene.add(.sphere, at: [x, -0.4, z],
-                      size: [width, scene.random.float(1.2...2.6), width * 0.6], color: snow)
+            let height = scene.random.float(1.2...2.6)
+            scene.add(.sphere, at: [x, -0.4, z], size: [width, height, width * 0.6],
+                      color: snow)
+            scene.drifts.append(Drift(
+                center: [x, -0.4, z], radius: [width / 2, height / 2, width * 0.3]
+            ))
         }
         for index in 0..<55 {
             let x = -82 + Float(index) * 3 + scene.random.float(-1...1)
@@ -29,8 +33,31 @@ extension SceneLayout {
             scene.add(.box, at: [x, 1.2, z], size: [0.35, 2.4, 0.35], color: [0.2, 0.13, 0.09])
             scene.add(.sphere, at: [x, 2.5, z], size: [0.6, 0.35, 0.6], color: [0.85, 0.88, 0.96])
         }
+        // A stand of pines for the Yeti to stroll through, with gaps to see it by.
+        scene.cryptid = Cryptid(species: .yeti, depth: -27)
+        for index in 0..<26 {
+            let x = -50 + Float(index) * 4 + scene.random.float(-1...1)
+            scene.pine(at: [x, 0, scene.random.float(-40 ... -32)],
+                       height: scene.random.float(6...10), snow: true)
+            if index % 4 == 1 {
+                scene.pine(at: [x, 0, scene.random.float(-22 ... -17)],
+                           height: scene.random.float(5...8), snow: true)
+            }
+        }
         scene.pine(at: [-23, 0, -6], height: 11, snow: true)
         scene.pine(at: [-29, 0, -12], height: 8, snow: true)
+        for (spot, size) in [([-8, 7], 1.0), ([18, -2], 0.8), ([-30, 6], 0.9), ([27, 10], 0.7)]
+            as [(SIMD2<Float>, Float)] {
+            let y = scene.drifts.map { $0.height(x: spot.x, z: spot.y) }.max() ?? 0
+            scene.snowman(at: [spot.x, y, spot.y], size: size, hasStickArms: true)
+        }
+        for spot in [[-19, 12], [-3, 14], [5, 4], [-11, -4], [20, 14], [31, 2]]
+            as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .rabbit, home: [spot.x, 0, spot.y]))
+        }
+        for spot in [[-24, 16], [3, -8], [24, 6]] as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .fox, home: [spot.x, 0, spot.y]))
+        }
         scene.lantern(at: [-14, 1.6, 4], color: [1.0, 0.65, 0.3])
         return scene
     }

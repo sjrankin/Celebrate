@@ -11,7 +11,7 @@ extension Array where Element == Sprite {
         let fallSpeed: Float
         let opacity: Float
         switch scene {
-        case .winter, .snowfield:
+        case .winter, .snowfield, .boxingDay, .winterSolstice:
             (count, colors, radius, fallSpeed, opacity) = (1_500, [[0.8, 0.85, 1]], 0.12, 2.2, 0.7)
         case .spring, .hanami:
             (count, colors, radius, fallSpeed, opacity) =
@@ -40,6 +40,21 @@ extension Array where Element == Sprite {
         case .easter:
             (count, colors, radius, fallSpeed, opacity) =
                 (240, [[1, 0.75, 0.85], [0.98, 0.92, 0.6], [0.7, 0.85, 1]], 0.13, 0.8, 0.85)
+        case .chineseNewYear:
+            (count, colors, radius, fallSpeed, opacity) =
+                (300, [[0.9, 0.05, 0.03], [1, 0.72, 0.1]], 0.14, 1.4, 0.9)
+        case .holi:
+            (count, colors, radius, fallSpeed, opacity) = (
+                260, [[1, 0.1, 0.5], [1, 0.8, 0.05], [0.1, 0.8, 0.35], [0.15, 0.45, 1]],
+                0.13, 0.6, 0.8
+            )
+        case .mayDay:
+            (count, colors, radius, fallSpeed, opacity) =
+                (220, [[1, 0.65, 0.75], [1, 0.95, 0.85]], 0.14, 1.1, 0.85)
+        case .passover, .oktoberfest, .kwanzaa, .obon, .stPatricksDay:
+            (count, colors, radius, fallSpeed, opacity) = (90, [[1.6, 1.7, 0.6]], 0.09, 0, 0)
+        case .ghostFestival:
+            (count, colors, radius, fallSpeed, opacity) = (120, [[0.3, 1.2, 1.1]], 0.1, -0.4, 0)
         case .town, .downtown:
             return
         case .hauntedForest:

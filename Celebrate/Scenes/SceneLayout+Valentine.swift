@@ -12,7 +12,7 @@ extension SceneLayout {
         let red: SIMD3<Float> = [0.85, 0.02, 0.1]
         let pink: SIMD3<Float> = [1.0, 0.35, 0.55]
 
-        scene.heart(at: [0, 7, -12], width: 11, color: red)
+        scene.spinningHearts = [SpinningHeart(center: [0, 7, -12], width: 11, color: red)]
         for (index, x) in ([-31, -23, -15, 15, 23, 31] as [Float]).enumerated() {
             let y = scene.random.float(6...10)
             let z = scene.random.float(-12 ... -4)
@@ -40,15 +40,8 @@ extension SceneLayout {
         return scene
     }
 
-    /// A solid heart made of two balls above a downward cone.
+    /// A metal heart.
     private mutating func heart(at center: SIMD3<Float>, width: Float, color: SIMD3<Float>) {
-        let lobe = width * 0.56
-        for side in [-1, 1] as [Float] {
-            add(.sphere, at: center + [side * width * 0.22, width * 0.14, 0],
-                size: [lobe, lobe, lobe * 0.6], color: color)
-        }
-        // The cone's point is turned downward, from just under the two balls.
-        add(.cone, at: center + [0, width * 0.04, 0], size: [width * 0.96, width * 0.55, width * 0.5],
-            color: color, lean: .pi)
+        add(.heart, at: center, size: SIMD3(repeating: width), color: color, material: .metal)
     }
 }

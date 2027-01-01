@@ -41,7 +41,7 @@ struct ControlBar: View {
                     set: { model.session.perform(.quickEvents($0)) }
                 ))
                 .toggleStyle(.button)
-                .help("Make rocket launches, saucer visits, and balloon escapes come sooner")
+                .help("Make rockets, saucers, balloons, eggs, the police car, and shy giants come sooner")
                 .disabled(model.session.isReplaying)
                 Spacer()
                 Text("\(model.frameRate) fps")

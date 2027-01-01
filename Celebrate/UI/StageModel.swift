@@ -14,6 +14,13 @@ final class StageModel {
     /// A movie waiting to be saved somewhere.
     var finishedMovie: URL?
     var isMovingMovie = false
+    /// Set once a movie has gone into the photo library.
+    var isShowingSavedNotice = false
+    /// Why a movie could not go into the photo library. It can still be saved as a file.
+    var photoLibraryProblem: String?
+    /// Puts a movie in the photo library, where there is one to use. The Mac asks where
+    /// to save instead.
+    @ObservationIgnored var saveToPhotos: (@Sendable (URL) async throws -> Void)?
     var errorMessage: String?
     /// Frames drawn on screen per second. Part of the controls, so never in a video.
     private(set) var frameRate = 0
@@ -24,12 +31,16 @@ final class StageModel {
     }
 
     @ObservationIgnored let renderer: Renderer?
-    @ObservationIgnored private var recorder: MovieRecorder?
+    /// The shape of the video being recorded, fixed when recording starts.
+    @ObservationIgnored private var recordingSize = VideoSize.landscape
     @ObservationIgnored private let sound = SoundPlayer()
     @ObservationIgnored private var exportTask: Task<Void, Never>?
     @ObservationIgnored private var lastTick: CFTimeInterval?
 
     init() {
+        #if os(iOS)
+        saveToPhotos = { try await $0.saveToPhotoLibrary() }
+        #endif
         do {
             renderer = try Renderer()
         } catch {
@@ -38,17 +49,16 @@ final class StageModel {
         }
     }
 
-    /// Moves the show forward by the real time since the last call and records if asked.
+    /// Moves the show forward by the real time since the last call.
     /// - Returns: `false` when the stage should not be redrawn.
     func tick() -> Bool {
         let now = CACurrentMediaTime()
         defer { lastTick = now }
-        guard exportProgress == nil, let renderer else { return false }
+        guard exportProgress == nil, renderer != nil else { return false }
         if let rate = frameCounter.frame(at: now), rate != frameRate { frameRate = rate }
         session.elapse(lastTick.map { Float(now - $0) } ?? 0)
         let cues = session.takeCues()
         if isSoundOn { sound.play(cues) }
-        recorder?.capture(session.simulation, cues: cues, with: renderer)
         return true
     }
 
@@ -83,37 +93,34 @@ final class StageModel {
     }
 
     func toggleRecording() {
-        guard let renderer else { return }
-        if let recorder {
-            self.recorder = nil
+        if isRecording {
             isRecording = false
-            Task {
-                do {
-                    offer(try await recorder.finish(on: renderer.queue))
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
-            }
-        } else {
-            do {
-                recorder = try MovieRecorder(
-                    device: renderer.device, firstStep: session.simulation.step
-                )
-                isRecording = true
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            makeVideo(of: session.stopRecording(), size: recordingSize)
+        } else if exportProgress == nil {
+            recordingSize = VideoSize(viewAspect: session.screenAspect)
+            session.startRecording()
+            isRecording = true
         }
     }
 
     /// Renders the current show from its start into a movie.
     func exportVideo() {
-        guard let renderer, exportProgress == nil, !isRecording else { return }
-        let show = session.currentShow
+        guard !isRecording else { return }
+        makeVideo(
+            of: [Take(show: session.currentShow)],
+            size: VideoSize(viewAspect: session.screenAspect)
+        )
+    }
+
+    private func makeVideo(of takes: [Take], size: VideoSize) {
+        guard let renderer, exportProgress == nil else { return }
         exportProgress = 0
         exportTask = Task {
             do {
-                offer(try await show.renderMovie(with: renderer) { exportProgress = $0 })
+                let movie = try await takes.renderMovie(with: renderer, size: size) {
+                    exportProgress = $0
+                }
+                await offer(movie)
             } catch is CancellationError {
                 // The person stopped it; nothing to report.
             } catch {
@@ -127,8 +134,20 @@ final class StageModel {
         exportTask?.cancel()
     }
 
-    private func offer(_ movie: URL) {
+    /// Keeps a finished movie: in the photo library if possible, otherwise wherever the
+    /// person chooses.
+    func offer(_ movie: URL) async {
         finishedMovie = movie
-        isMovingMovie = true
+        guard let saveToPhotos else {
+            isMovingMovie = true
+            return
+        }
+        do {
+            try await saveToPhotos(movie)
+            finishedMovie = nil
+            isShowingSavedNotice = true
+        } catch {
+            photoLibraryProblem = error.localizedDescription
+        }
     }
 }

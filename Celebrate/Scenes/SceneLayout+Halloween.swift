@@ -54,6 +54,9 @@ extension SceneLayout {
                 ))
             }
         }
+        for spot in [[-22, 14], [-8, 16], [9, 15], [23, 13]] as [SIMD2<Float>] {
+            scene.animals.append(Animal(species: .cat, home: [spot.x, 0, spot.y], size: 1.2))
+        }
         return scene
     }
 }

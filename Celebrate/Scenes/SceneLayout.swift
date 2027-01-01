@@ -11,9 +11,54 @@ struct SceneLayout {
     var pad: SIMD3<Float>?
     /// Where cows graze.
     var pasture: [SIMD3<Float>] = []
+    /// Where cows and horses wander where no saucer troubles them.
+    var cattle: [SIMD3<Float>] = []
+    var horses: [SIMD3<Float>] = []
+    /// Smaller creatures going about their business.
+    var animals: [Animal] = []
+    /// Whether cars and buses drive here.
+    var hasTraffic = false
+    /// The tip of a radio mast.
+    var mast: SIMD3<Float>?
+    /// The foot of a lighthouse.
+    var lighthouse: SIMD3<Float>?
+    var cryptid: Cryptid?
+    var birds: [Bird] = []
+    /// People dancing or standing about at a festival.
+    var dancers: [Dancer] = []
+    /// The middle of a dragon's ring, the axle of a big wheel, and the top of a maypole.
+    var dragon: SIMD3<Float>?
+    var bigWheel: SIMD3<Float>?
+    var maypole: SIMD3<Float>?
+    /// Where clouds of colored powder burst, incense burns, and lanterns float.
+    var powderSpots: [SIMD3<Float>] = []
+    var incense: [SIMD3<Float>] = []
+    var floatingLanterns: [SIMD3<Float>] = []
+    /// What cats must walk round.
+    var obstacles: [Obstacle] = []
+    /// The burning tip of a standing sparkler.
+    var sparkler: SIMD3<Float>?
+    /// The axle of a windmill's wheel.
+    var windmillHub: SIMD3<Float>?
+    var picnickers: [Picnicker] = []
+    var hasPlayingChildren = false
+    /// Whether drummers and fifers march here.
+    var hasParade = false
+    /// Whether the rabbits here leave eggs behind them.
+    var dropsEggs = false
+    /// Snow heaped on the ground, which creatures walk over and not through.
+    var drifts: [Drift] = []
+    /// The undersides of blossom crowns, from which petals fall.
+    var petalSources: [SIMD3<Float>] = []
+    /// Hearts that turn on the spot.
+    var spinningHearts: [SpinningHeart] = []
+    /// Where something looks out from a window.
+    var watcher: SIMD3<Float>?
     /// Where ghosts haunt, and where eyes peer from the dark.
     var ghosts: [SIMD3<Float>] = []
     var eyes: [SIMD3<Float>] = []
+    /// The trunks and branches that eyes must not sit on.
+    var limbs: [Limb] = []
     var random: SeededGenerator
 
     init(atmosphere: Atmosphere, seed: UInt64) {
@@ -33,6 +78,12 @@ struct SceneLayout {
     }
 
     static func layout(for kind: SceneKind) -> SceneLayout {
+        var scene = contents(of: kind)
+        scene.planCatRounds()
+        return scene
+    }
+
+    private static func contents(of kind: SceneKind) -> SceneLayout {
         switch kind {
         case .newYear: newYear()
         case .winter: winter()
@@ -55,6 +106,17 @@ struct SceneLayout {
         case .independenceDay: independenceDay()
         case .launchPad: launchPad()
         case .hauntedForest: hauntedForest()
+        case .chineseNewYear: chineseNewYear()
+        case .holi: holi()
+        case .passover: passover()
+        case .oktoberfest: oktoberfest()
+        case .kwanzaa: kwanzaa()
+        case .ghostFestival: ghostFestival()
+        case .obon: obon()
+        case .boxingDay: boxingDay()
+        case .winterSolstice: winterSolstice()
+        case .mayDay: mayDay()
+        case .stPatricksDay: stPatricksDay()
         }
     }
 }

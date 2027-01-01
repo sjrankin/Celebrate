@@ -26,6 +26,8 @@ extension SceneLayout {
                 }
             }
         }
+        // A lighthouse off to the right, nearer than the city.
+        scene.lighthouse = [33, 0, 2]
         // A clock tower counting down in the middle.
         scene.add(.box, at: [0, 9, -20], size: [4, 18, 4], color: [0.16, 0.13, 0.11])
         scene.add(.cone, at: [0, 18, -20], size: [6, 6, 6], color: [0.1, 0.12, 0.2])

@@ -22,6 +22,17 @@ extension SceneLayout {
             scene.add(.sphere, at: [0, tier.base + 2.8, -6],
                       size: [tier.width * 1.04, 0.7, tier.width * 1.04], color: [0.95, 0.9, 0.82])
         }
+        // The greeting, in blue frosting on the side that faces the viewer.
+        let icing: SIMD3<Float> = [0.04, 0.12, 0.75]
+        scene.pipe("Happy", around: [0, 0, -6], radius: 4.04, baseline: 4.3, height: 1.4,
+                   color: icing)
+        scene.pipe("Birthday", around: [0, 0, -6], radius: 5.54, baseline: 1.35, height: 1.5,
+                   color: icing)
+        // A sparkler stands in the middle of the top.
+        scene.add(.cylinder, at: [0, 9.3, -6], size: [0.14, 2.6, 0.14], color: [0.55, 0.55, 0.6])
+        scene.add(.cylinder, at: [0, 10.5, -6], size: [0.24, 1.4, 0.24],
+                  color: [0.25, 0.2, 0.18])
+        scene.sparkler = [0, 12, -6]
         for index in 0..<7 {
             let angle = Float(index) / 7 * 2 * .pi
             let spot = SIMD3<Float>(cos(angle) * 1.8, 9.2, -6 + sin(angle) * 1.8)

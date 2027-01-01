@@ -17,4 +17,8 @@ struct Uniforms {
     /// Where the words' reflection goes, in screen height: the water line, the height in the
     /// sky that lands on it, and how much the image is squashed.
     var mirror: SIMD4<Float>
+    /// A shaft of light, such as a lighthouse's. Black when there is none.
+    var spotPosition: SIMD4<Float> = .zero
+    var spotDirection: SIMD4<Float> = .zero
+    var spotColor: SIMD4<Float> = .zero
 }

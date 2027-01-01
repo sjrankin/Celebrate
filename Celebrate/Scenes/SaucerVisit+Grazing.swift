@@ -17,7 +17,7 @@ extension SaucerVisit.Cow {
         var habits = SeededGenerator(seed: seed ^ (UInt64(index + 1) &* 2_654_435_761))
         let legDuration = habits.float(7...17)
         let walkDuration = legDuration * habits.float(0.3...0.75)
-        let gait = habits.float(5...8.5)
+        let stepsPerUnit = habits.float(2.4...3.6)
         let clock = max(0, time) + habits.float(0...40)
         let leg = Int(clock / legDuration)
         let into = clock - Float(leg) * legDuration
@@ -35,8 +35,12 @@ extension SaucerVisit.Cow {
             position: simd_mix(from, to, SIMD3(repeating: eased)),
             turn: before + turning * min(1, into)
         )
-        if progress < 1 {
-            cow.stride = sin(clock * gait) * sin(progress * .pi)
+        // Legs follow the ground covered, so a creature that is not getting anywhere keeps
+        // them still.
+        let length = distance(from, to)
+        let speed = length * 6 * progress * (1 - progress) / walkDuration
+        if speed > 0.15 {
+            cow.stride = sin(eased * length * stepsPerUnit) * min(1, speed / 0.5)
         }
         return cow
     }

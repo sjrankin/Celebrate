@@ -18,9 +18,12 @@ struct Simulation: Sendable {
     /// Sounds asked for since they were last taken.
     var cues: [SoundCue] = []
     var launchCount = 0
+    /// Width over height of the view the show is being watched in.
+    var viewAspect: Float = 16 / 9
     /// Step from which the next automatic launch is a serpent: about every forty seconds.
     var nextSerpent = 40 * Show.stepsPerSecond
     var fountains: [Fountain] = []
+    var pinwheels: [Pinwheel] = []
     /// Step at which the next ground fountains are lit.
     var nextFountains = 30 * Show.stepsPerSecond
     /// How often the scene's own events happen.
@@ -57,6 +60,8 @@ struct Simulation: Sendable {
             // Events are counted afresh from now, so none starts halfway through.
             timing = isOn ? .quick : .normal
             timing.since = time
+        case .viewShape(let aspect):
+            viewAspect = aspect
         case .camera(let pose):
             cameraGoal = pose.clamped()
         }
@@ -71,6 +76,7 @@ struct Simulation: Sendable {
         moveEmbers(dt)
         lightFountains()
         moveFountains(dt)
+        movePinwheels(dt)
         if scene == .launchPad {
             cues += PadRocket.sounds(
                 seed: seed, from: time, to: time + dt, pad: SceneLayout.launchPadPosition,
