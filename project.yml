@@ -1,0 +1,77 @@
+name: Celebrate
+options:
+  bundleIdPrefix: Iroiro
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.2"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 4BB235M4GL
+targets:
+  Celebrate:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - Celebrate
+      # An Icon Composer document; it has to be added whole, not as a folder of images.
+      - path: Icons/CelebrateIcons.icon
+        type: file
+        buildPhase: resources
+    entitlements:
+      path: Celebrate/Celebrate.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+    info:
+      path: Celebrate/Info.plist
+      properties:
+        CFBundleDisplayName: Celebrate
+        LSApplicationCategoryType: public.app-category.entertainment
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Celebrate Show
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [Iroiro.celebrate.show]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: Iroiro.celebrate.show
+            UTTypeDescription: Celebrate Show
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [celebrate]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: Iroiro.Celebrate
+        ENABLE_HARDENED_RUNTIME: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: CelebrateIcons
+  CelebrateTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    sources: [CelebrateTests]
+    dependencies:
+      - target: Celebrate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: Iroiro.CelebrateTests
+        GENERATE_INFOPLIST_FILE: YES
+        # A Mac app bundle nests its executable, unlike an iOS one.
+        "TEST_HOST[sdk=macosx*]": $(BUILT_PRODUCTS_DIR)/Celebrate.app/Contents/MacOS/Celebrate
+schemes:
+  Celebrate:
+    build:
+      targets:
+        Celebrate: all
+    test:
+      targets: [CelebrateTests]
