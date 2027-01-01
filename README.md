@@ -33,10 +33,10 @@ I got the idea for this from a desire to make a fireworks program. I thought tha
 
 Scenes can be exported to a text file (properly formatted) and imported into other instantiations to replay the scene without sending a potentially large video.
 
-## Building
+## Demo
 
-The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+Video of a simple fireworks scene with text forming from the embers.
 
-```bash
-xcodegen generate
-```
+https://github.com/user-attachments/assets/aae6510d-0daa-4a0c-bed6-e9762eb3f3a4
+
+
