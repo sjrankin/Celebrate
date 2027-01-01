@@ -10,6 +10,7 @@ struct SoundBank: Sendable {
         case .moo: 5
         case .saucer: 4
         case .rocket: 2
+        case .squeal: 5
         case .burst, .crackle: 3
         }
     }

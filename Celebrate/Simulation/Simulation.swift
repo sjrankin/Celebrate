@@ -18,6 +18,11 @@ struct Simulation: Sendable {
     /// Sounds asked for since they were last taken.
     var cues: [SoundCue] = []
     var launchCount = 0
+    /// Step from which the next automatic launch is a serpent: about every forty seconds.
+    var nextSerpent = 40 * Show.stepsPerSecond
+    var fountains: [Fountain] = []
+    /// Step at which the next ground fountains are lit.
+    var nextFountains = 30 * Show.stepsPerSecond
     /// How often the scene's own events happen.
     var timing = EventTiming.normal
     private(set) var camera = CameraPose()
@@ -64,6 +69,8 @@ struct Simulation: Sendable {
         moveRockets(dt)
         moveSparks(dt)
         moveEmbers(dt)
+        lightFountains()
+        moveFountains(dt)
         if scene == .launchPad {
             cues += PadRocket.sounds(
                 seed: seed, from: time, to: time + dt, pad: SceneLayout.launchPadPosition,
@@ -92,7 +99,11 @@ struct Simulation: Sendable {
         let isWriting = embers.contains(where: \.isShowing)
             || rockets.contains { $0.message != nil }
         guard !isWriting else { return }
-        let style = FireworkStyle.allCases.randomElement(using: &random) ?? .peony
+        var style = FireworkStyle.common.randomElement(using: &random) ?? .peony
+        if step >= nextSerpent {
+            style = .serpent
+            nextSerpent = step + Int(random.float(36...44)) * Show.stepsPerSecond
+        }
         let x = random.float(-26...26)
         let z = random.float(-30 ... -8)
         launch(style: style, x: x, z: z)

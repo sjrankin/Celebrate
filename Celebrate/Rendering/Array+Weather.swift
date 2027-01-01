@@ -42,6 +42,9 @@ extension Array where Element == Sprite {
                 (240, [[1, 0.75, 0.85], [0.98, 0.92, 0.6], [0.7, 0.85, 1]], 0.13, 0.8, 0.85)
         case .town, .downtown:
             return
+        case .hauntedForest:
+            appendFog(time: time)
+            return
         case .newYear:
             (count, colors, radius, fallSpeed, opacity) =
                 (160, [[1.4, 1.1, 0.3], [1.2, 0.3, 0.8], [0.3, 0.9, 1.4]], 0.11, 1.5, 0.3)

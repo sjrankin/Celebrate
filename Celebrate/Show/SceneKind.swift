@@ -4,6 +4,7 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case forest, plain, town, farm, snowfield, downtown
     case birthday, anniversary, hanami, wedding
     case valentine, easter, independenceDay, launchPad
+    case hauntedForest
 
     var id: Self { self }
 
@@ -29,6 +30,7 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .easter: "Easter"
         case .independenceDay: "Fourth of July"
         case .launchPad: "NASA Launch Pad"
+        case .hauntedForest: "Haunted Forest"
         }
     }
 
@@ -54,6 +56,7 @@ enum SceneKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .easter: "hare"
         case .independenceDay: "flag"
         case .launchPad: "airplane.departure"
+        case .hauntedForest: "eye"
         }
     }
 }

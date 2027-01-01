@@ -7,17 +7,20 @@ A 3D fireworks show drawn with Metal, for Mac, iPhone, and iPad (macOS 26 / iOS 
 - **Scenes**: New Year's Eve, Winter Holidays, Spring Blossoms, Summer Lanterns, Autumn Harvest,
   Halloween, Forest, Open Plain, Small Town, Farm, Snowy Field, Downtown,
   Birthday, Anniversary, Japanese Hanami, Wedding, Valentine's Day, Easter, and Fourth of July.
-  There is also a NASA Launch Pad, where a rocket lifts off every one to three minutes and a
+  There is also a Haunted Forest, with fog, drifting ghosts, and eyes in the dark, and
+  a NASA Launch Pad, where a rocket lifts off every one to three minutes and a
   flying saucer drops by about every four minutes to borrow cows.
   In the Birthday scene a balloon breaks loose every 60 to 90 seconds and is replaced 10 seconds
   later.
 - **Fireworks**: tap the sky or press Launch; turn on Auto for a continuous show.
 - **Messages**: type text and press Ignite. A volley of shells bursts, and their falling embers
   settle into the words before dropping away.
-- **Sound**: soft launch, burst, and crackle sounds for the fireworks, a roar for each liftoff,
+- **Sound**: soft launch, squeal, burst, and crackle sounds for the fireworks, a roar for each liftoff,
   a 1950s warble for the saucer, and a moo or two from each cow it takes; the speaker button silences them.
 - **Debug**: makes rocket launches, saucer visits, and balloon escapes come about five times as
   often, for testing them.
+- **Specials**: while Auto is on, a twisting burst comes about every forty seconds and a row
+  of ground fountains about once a minute.
 - **Camera**: drag to look around, pinch to move closer.
 - **Shows**: save the performance to a `.celebrate` file and replay it exactly.
 - **Frame rate**: shown beside Record; it is not part of recorded or exported video.

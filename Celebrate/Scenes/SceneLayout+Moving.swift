@@ -45,6 +45,7 @@ extension SceneLayout {
                 }
             }
         }
+        solids.addHaunts(ghosts: ghosts, eyes: eyes, time: time)
         content.instances = solids.instances
         return content
     }

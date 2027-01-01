@@ -77,6 +77,50 @@ struct MovieTests {
         }
     }
 
+    @Test func fountainsRenderAStill() async throws {
+        let renderer = try Renderer()
+        var simulation = Simulation(seed: 4, scene: .plain, automatic: true)
+        while simulation.time < 33 { simulation.advance() }
+        let pool = try FramePool(device: renderer.device)
+        let target = try #require(pool.next())
+        let commands = try #require(renderer.queue.makeCommandBuffer())
+        renderer.draw(simulation, into: target.texture, using: commands)
+        await commands.submit()
+        let picture = CIImage(cvPixelBuffer: target.buffer)
+        let image = try #require(CIContext().createCGImage(picture, from: picture.extent))
+        let folder = URL.temporaryDirectory.appending(path: "CelebrateStills")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "fountains.png")
+        let destination = try #require(CGImageDestinationCreateWithURL(
+            file as CFURL, UTType.png.identifier as CFString, 1, nil
+        ))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+    }
+
+    @Test func serpentBurstRendersAStill() async throws {
+        let renderer = try Renderer()
+        var simulation = Simulation(seed: 4, scene: .plain, automatic: false)
+        simulation.apply(.launch(style: .serpent, x: 0, z: -10))
+        while simulation.flashes.isEmpty { simulation.advance() }
+        for _ in 0..<55 { simulation.advance() }
+        let pool = try FramePool(device: renderer.device)
+        let target = try #require(pool.next())
+        let commands = try #require(renderer.queue.makeCommandBuffer())
+        renderer.draw(simulation, into: target.texture, using: commands)
+        await commands.submit()
+        let picture = CIImage(cvPixelBuffer: target.buffer)
+        let image = try #require(CIContext().createCGImage(picture, from: picture.extent))
+        let folder = URL.temporaryDirectory.appending(path: "CelebrateStills")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "serpent.png")
+        let destination = try #require(CGImageDestinationCreateWithURL(
+            file as CFURL, UTType.png.identifier as CFString, 1, nil
+        ))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+    }
+
     /// Writes one still per scene so the artwork can be looked over.
     @Test func everySceneRendersAStill() async throws {
         let renderer = try Renderer()

@@ -11,6 +11,9 @@ struct SceneLayout {
     var pad: SIMD3<Float>?
     /// Where cows graze.
     var pasture: [SIMD3<Float>] = []
+    /// Where ghosts haunt, and where eyes peer from the dark.
+    var ghosts: [SIMD3<Float>] = []
+    var eyes: [SIMD3<Float>] = []
     var random: SeededGenerator
 
     init(atmosphere: Atmosphere, seed: UInt64) {
@@ -51,6 +54,7 @@ struct SceneLayout {
         case .easter: easter()
         case .independenceDay: independenceDay()
         case .launchPad: launchPad()
+        case .hauntedForest: hauntedForest()
         }
     }
 }

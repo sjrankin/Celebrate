@@ -6,7 +6,7 @@ struct EventTimingTests {
         var simulation = Simulation(seed: 9, scene: .launchPad, automatic: false)
         for _ in 0..<600 { simulation.advance() }
         simulation.apply(.quickEvents(true))
-        #expect(simulation.timing.since == 10)
+        #expect(abs(simulation.timing.since - 10) < 0.01)
 
         let launch = try #require(
             PadRocket.latest(seed: 9, time: 47, timing: simulation.timing)

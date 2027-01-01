@@ -54,7 +54,7 @@ final class StageModel {
 
     func launch(atX x: Float? = nil) {
         session.perform(.launch(
-            style: FireworkStyle.allCases.randomElement() ?? .peony,
+            style: FireworkStyle.common.randomElement() ?? .peony,
             x: x ?? .random(in: -24...24),
             z: .random(in: -26 ... -8)
         ))

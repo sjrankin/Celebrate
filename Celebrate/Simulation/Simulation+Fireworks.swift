@@ -11,9 +11,15 @@ extension Simulation {
         Self.palette.randomElement(using: &random) ?? [1, 1, 1]
     }
 
-    /// Each launch takes the next recording, so no two in a row are alike.
+    /// Each launch takes the next recording, so no two in a row are alike. About one in
+    /// twenty squeals on the way up.
     mutating func addLaunchSound(x: Float, volume: Float) {
-        cues.append(SoundCue(.launch, x: x, volume: volume, variant: launchCount))
+        // Drawn apart from the show's random numbers, which are left alone.
+        var chance = SeededGenerator(seed: seed &+ UInt64(launchCount) &* 104_729)
+        let squeals = chance.next() % 20 == 0
+        cues.append(SoundCue(
+            squeals ? .squeal : .launch, x: x, volume: volume, variant: launchCount
+        ))
         launchCount += 1
     }
 
@@ -70,6 +76,7 @@ extension Simulation {
         case .ring: 220
         case .crackle: 400
         case .palm: 14
+        case .serpent: 90
         }
         // A ring can face any way: full circles, ellipses, and slivers seen nearly edge-on.
         let axis = random.direction()
@@ -110,6 +117,16 @@ extension Simulation {
                 spark.drag = 0.7
                 spark.life = 1.8
                 speed = random.float(9...13)
+            case .serpent:
+                if index.isMultiple(of: 2) { spark.color = second }
+                // Swings at right angles to the way out, so the path still leads from the center.
+                let aside = simd_cross(direction, random.direction())
+                spark.swerve = simd_normalize(aside) * random.float(6...10)
+                spark.swerveRate = random.float(6...12)
+                spark.life = random.float(1.6...2.2)
+                spark.gravity = 3
+                spark.size = 0.3
+                speed = random.float(15...19)
             }
             spark.velocity = direction * speed
             add(spark)
@@ -125,6 +142,13 @@ extension Simulation {
             spark.velocity *= max(0, 1 - spark.drag * dt)
             spark.velocity.y -= spark.gravity * dt
             spark.position += spark.velocity * dt
+            if spark.swerveRate > 0 {
+                spark.position += spark.swerve * sin(spark.age * spark.swerveRate) * dt
+                children.append(Spark(
+                    position: spark.position, velocity: .zero, color: spark.color * 0.7,
+                    life: 0.4, size: 0.14, gravity: 1
+                ))
+            }
 
             // Palm shells leave a thick tail behind each arm.
             if spark.size > 0.5 {

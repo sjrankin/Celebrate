@@ -11,29 +11,9 @@ extension Array where Element == Float {
 
         switch kind {
         case .launch:
-            // A thump of air up a mortar tube. Feeding the noise back upside down after half
-            // a cycle leaves only odd harmonics, which is what makes a tube sound hollow.
-            let pitch = random.float(150...260)
-            let length = Int(rate * random.float(0.7...1.1))
-            let ring = random.float(0.55...0.65)
-            let brightness = random.float(600...1_100)
-            let rise = random.float(0.1...0.35)
-            var tube = [Float](repeating: 0, count: Int(rate / (2 * pitch)))
-            var result: [Float] = (0..<length).map { index in
-                let t = Float(index) / Float(length)
-                let k = smoothing(brightness * (0.7 + t * 0.6))
-                low += (random.float(-1...1) - low) * k
-                let slot = index % tube.count
-                let value = low - tube[slot] * ring
-                tube[slot] = value
-                lower += (value - lower) * smoothing(1_400)
-                return lower * Swift.min(1, t / rise) * pow(1 - t, 1.5)
-            }
-            // Level them by loudness, then let each differ a little.
-            let power = result.reduce(0) { $0 + $1 * $1 } / Float(length)
-            let gain = random.float(0.85...1.15) * 0.011 / Swift.max(power.squareRoot(), 0.0001)
-            for index in result.indices { result[index] *= gain }
-            return result
+            return launch(random: &random)
+        case .squeal:
+            return squeal(random: &random)
         case .burst:
             let pitch = random.float(46...62)
             let cutoff = random.float(260...420)
@@ -45,7 +25,7 @@ extension Array where Element == Float {
                 let rumble = lower * exp(-t * 3) * 2.4
                 let thump = sin(2 * .pi * pitch * t) * exp(-t * 7) * 0.5
                 // A few milliseconds of attack keep it from clicking.
-                return (rumble + thump) * Swift.min(1, t / 0.008) * 0.55
+                return (rumble + thump) * Swift.min(1, t / 0.008) * 0.35
             }
         case .moo:
             return moo(random: &random)
